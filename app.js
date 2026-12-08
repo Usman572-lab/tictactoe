@@ -80,6 +80,11 @@ function normalizeCode(value) {
   return String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
 }
 
+function inviteCode(url) {
+  const code = url.searchParams.get("room") || "";
+  return /^[a-z0-9]{6}$/i.test(code) ? code.toUpperCase() : "";
+}
+
 function lsGet() { try { return localStorage.getItem(LS_KEY); } catch { return null; } }
 function lsSet(v) { try { localStorage.setItem(LS_KEY, v); } catch { /* private mode */ } }
 function lsClear() { try { localStorage.removeItem(LS_KEY); } catch { /* ignore */ } }
@@ -110,8 +115,13 @@ async function copyText(text, okMessage) {
     ta.style.opacity = "0";
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand("copy"); } catch { /* ignore */ }
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch { /* clipboard unavailable */ }
     ta.remove();
+    if (!copied) {
+      showToast("Copy unavailable. Share room code " + S.code + " manually.", "error");
+      return;
+    }
   }
   showToast(okMessage);
 }
@@ -649,17 +659,19 @@ function showAuthError(err) {
   }
 }
 
-async function resumeLastRoom() {
+async function resumeLastRoom(invitedCode) {
   const saved = normalizeCode(lsGet());
   if (saved.length !== 6) { lsClear(); return; }
+  if (invitedCode && invitedCode !== saved) return;
   try {
     // Row Level Security returns the row only if I am its host or guest.
     const { data, error } = await sb.from("rooms").select("*").eq("code", saved).maybeSingle();
-    if (!error && data && (data.host_id === S.uid || data.guest_id === S.uid)) {
+    if (error) return;
+    if (data && (data.host_id === S.uid || data.guest_id === S.uid)) {
       enterRoom(data);
       return;
     }
-  } catch { /* fall through and forget the room */ }
+  } catch { return; }
   lsClear();
 }
 
@@ -669,6 +681,15 @@ function bindUi() {
   el.codeInput.addEventListener("input", () => {
     const clean = normalizeCode(el.codeInput.value);
     if (clean !== el.codeInput.value) el.codeInput.value = clean;
+  });
+  el.codeInput.addEventListener("paste", (event) => {
+    const value = event.clipboardData?.getData("text/plain").trim() || "";
+    if (!/^https?:\/\//i.test(value)) return;
+    event.preventDefault();
+    let code = "";
+    try { code = inviteCode(new URL(value)); } catch { /* malformed link */ }
+    el.codeInput.value = code;
+    setLobbyMsg(code ? "Invite code filled in. Press Join room." : "This link needs a 6-character room code.", code ? "ok" : "error");
   });
   el.copyCodeBtn.addEventListener("click", () => S.code && copyText(S.code, "Room code copied."));
   el.copyLinkBtn.addEventListener("click", () => {
@@ -689,17 +710,18 @@ function bindUi() {
 }
 
 function prefillFromUrl() {
-  const fromUrl = normalizeCode(new URLSearchParams(location.search).get("room"));
+  const fromUrl = inviteCode(new URL(location.href));
   if (fromUrl) {
     el.codeInput.value = fromUrl;
     setLobbyMsg(`Invite code ${fromUrl} filled in. Press Join room.`, "ok");
   }
+  return fromUrl;
 }
 
 async function main() {
   buildBoard();
   bindUi();
-  prefillFromUrl();
+  const invitedCode = prefillFromUrl();
 
   if (!isSupabaseConfigured()) { showSetupNeeded(); return; }
   if (keyLooksSecret()) { showSecretKeyError(); return; }
@@ -736,7 +758,7 @@ async function main() {
 
   setNet("online");
   setBusy(false);
-  await resumeLastRoom();
+  await resumeLastRoom(invitedCode);
 }
 
 main();
