@@ -1,8 +1,9 @@
-# TicTacToe Arena: online multiplayer (Supabase edition)
+# THE ARCADE WORLDS
 
-Real-time two-player Tic-Tac-Toe with a black and neon design. The website is plain HTML/CSS/JavaScript hosted on
-**GitHub Pages** (no build step, no npm). The live part is **Supabase**: anonymous sign-in, a Postgres database with
-**Row Level Security (RLS)**, and **Realtime**.
+This guide covers online multiplayer Tic-Tac-Toe on THE ARCADE WORLDS.
+Create a room, share the code, and play a friend. GitHub Pages hosts the
+HTML, CSS, and JavaScript. Supabase handles anonymous sign-in, room data,
+and live board updates.
 
 > GitHub Pages only serves the files. Until you finish the Supabase steps below, the page shows a "not set up"
 > banner and Create/Join stay disabled. Online play does not work before then.
@@ -90,12 +91,12 @@ server in this folder (needs Python): `python3 -m http.server 8000`, then open <
 
 ## Step 7. Publish on GitHub Pages (no build command)
 
-1. Create a GitHub repository (public, for example `tictactoe-arena`).
+1. Open the `Usman572-lab/tictactoe` repository on GitHub.
 2. Click **Add file > Upload files** and upload `index.html`, `style.css`, `app.js` and `supabase-config.js`
    (the other files are optional). Click **Commit changes**.
 3. Open **Settings > Pages**. Under **Build and deployment**, set **Source: Deploy from a branch**,
    **Branch: main**, folder **/ (root)**, and **Save**.
-4. After a minute or two your site is live at `https://YOUR-USERNAME.github.io/tictactoe-arena/`.
+4. After a minute or two your site is live at `https://usman572-lab.github.io/tictactoe/`.
 
 Nothing is compiled. The Supabase library is loaded from the jsDelivr CDN at a fixed version (`2.110.1`) set at the top of `app.js`.
 Supabase accepts requests from any website by default, so there is no domain list to configure.
