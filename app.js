@@ -728,10 +728,43 @@ async function main() {
 
   setNet("connecting");
   sb = client;
-  const { data } = await sb.auth.getSession();
-  const user = data.session?.user;
-  if (!user?.email || user.is_anonymous) return;
+  const form = $("accountForm");
+  const feedback = $("feedback");
+  form.onsubmit = async event => {
+  event.preventDefault();
+  const signup = event.submitter?.value === "signup";
+  const credentials = { email: form.elements.email.value.trim(), password: form.elements.password.value };
+  for (const button of form.querySelectorAll("button")) button.disabled = true;
+  feedback.textContent = "Connecting…";
+  try {
+    const result = signup
+      ? await client.auth.signUp({ ...credentials, options: { emailRedirectTo: location.href } })
+      : await client.auth.signInWithPassword(credentials);
+    if (result.error) throw result.error;
+    if (result.data.session) location.reload();
+    else feedback.textContent = "Check your email for the confirmation link, then sign in here.";
+  } catch (error) {
+    feedback.textContent = error.message;
+  } finally {
+    for (const button of form.querySelectorAll("button")) button.disabled = false;
+  }
+  };
+  const { data } = await sb.auth.getUser();
+  const user = data.user;
+  if (!user?.email || user.is_anonymous) {
+    $("memberLogin").hidden = false;
+    el.netText.textContent = "Guest";
+    return;
+  }
   S.uid = user.id;
+  $("signOut").hidden = false;
+  $("signOut").onclick = async () => {
+    const { error } = await sb.auth.signOut({ scope: "local" });
+    if (error) showToast(error.message, "error");
+  };
+  sb.auth.onAuthStateChange((_event, session) => {
+    if (session?.user.id !== user.id) location.reload();
+  });
 
   setNet("online");
   setBusy(false);

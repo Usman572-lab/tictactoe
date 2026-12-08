@@ -12,7 +12,7 @@
 <body>
   <div class="backdrop" aria-hidden="true"></div>
 
-  <main hidden class="app">
+  <main class="app">
     <header class="topbar">
       <div class="brand" aria-label="THE ARCADE WORLDS">
         <span class="brand-x">X</span><span class="brand-o">O</span>
@@ -21,7 +21,7 @@
       <div id="netChip" class="net" data-state="connecting" role="status">
         <span class="dot"></span><span id="netText">Connecting</span>
       </div>
-    <button id="signOut" class="btn btn-ghost btn-sm" type="button">Sign out</button></header>
+    </header>
 
     <div id="setupBanner" class="banner" role="alert" hidden>
       <strong>Online play isn't set up yet.</strong>
@@ -36,6 +36,13 @@
       <h1 class="headline">Play Tic-Tac-Toe<br>with a friend.</h1>
       <p class="lede">Create a room, send the code, and the board syncs live between both devices.</p>
 
+      <section id="memberLogin" hidden><h2>Sign in for multiplayer</h2><form method="dialog" id="accountForm" style="display:grid;gap:12px">
+<label>Email <input class="quiz-input" type="email" name="email" autocomplete="email" required></label>
+<label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+<button class="btn btn-primary" value="login">Sign in</button>
+<button class="btn btn-secondary" value="signup">Create account</button>
+</form><p id="feedback" role="status" aria-live="polite"></p></section>
+      <button id="signOut" class="btn btn-ghost" hidden>Sign out</button>
       <button id="createBtn" class="btn btn-primary" type="button" disabled>Create room</button>
 
       <div class="or"><span>or paste a room code or invite link</span></div>
@@ -114,15 +121,5 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <p id="loading" role="status">Opening THE ARCADE WORLDS…</p>
-<script type="module">
-try {
-  const { openGame } = await import("./account.js");
-  await openGame("./app.js");
-  document.querySelector("#loading").remove();
-} catch {
-  document.querySelector("#loading").textContent = "Could not load the game. Check your connection and reload.";
-}
-</script>
-</body>
-</html>
+  <script type="module" src="app.js"></script>
+</body></html>
