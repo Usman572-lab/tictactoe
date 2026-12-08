@@ -1,4 +1,4 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/+esm";
+import { client } from "./account.js";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, isSupabaseConfigured, keyLooksSecret } from "./supabase-config.js";
 const $=id=>document.getElementById(id);
 const raw=[
@@ -78,7 +78,7 @@ $("roomChatForm").onsubmit=e=>{e.preventDefault();const input=$("roomChatInput")
 $("copyRoomCode").onclick=async()=>{try{await navigator.clipboard.writeText(code);$("roomLobbyMsg").textContent="Room code copied!"}catch{$("roomLobbyMsg").textContent="Your room code is "+code}};
 $("leaveRoomBtn").onclick=()=>{if(channel&&sb)sb.removeChannel(channel);channel=null;mode="solo";host=false;code="";show("home");msg("You left the room.")};
 $("nextBtn").onclick=next;$("againBtn").onclick=()=>{mode="solo";if(channel){sb.removeChannel(channel);channel=null}setQuestions()};
-if(isSupabaseConfigured()&&!keyLooksSecret())sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);else{$("createBtn").disabled=true;$("joinBtn").disabled=true;msg("Online mode needs Supabase configured. Solo quiz is ready.")}
+if(isSupabaseConfigured()&&!keyLooksSecret())sb=client;else{$("createBtn").disabled=true;$("joinBtn").disabled=true;msg("Online mode needs Supabase configured. Solo quiz is ready.")}
 
 // ---- Quick solo mini-games (Quiz Battle multiplayer controls are hidden; Tic-Tac-Toe multiplayer remains on index.html) ----
 const miniContent=$("miniGameContent");

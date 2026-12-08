@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · THE ARCADE WORLDS</title><link rel="stylesheet" href="style.css"></head>
+<body><main class="app"><section class="panel lobby">
+<p>THE ARCADE WORLDS</p><h1 class="headline">Player login</h1>
+<form id="accountForm" style="display:grid;gap:12px">
+<label>Email <input class="quiz-input" type="email" name="email" autocomplete="email" required></label>
+<label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+<button class="btn btn-primary" value="login">Sign in</button>
+<button class="btn btn-secondary" value="signup">Create account</button>
+</form><p id="feedback" role="status" aria-live="polite"></p></section></main>
+<script type="module">
+import { client, gameDestination } from "./account.js";
+const form = document.querySelector("form");
+const feedback = document.querySelector("#feedback");
+const { data } = await client.auth.getSession();
+if (data.session?.user.email && !data.session.user.is_anonymous) location.replace(gameDestination());
+form.onsubmit = async event => {
+  event.preventDefault();
+  const signup = event.submitter?.value === "signup";
+  const credentials = { email: form.elements.email.value.trim(), password: form.elements.password.value };
+  for (const button of form.querySelectorAll("button")) button.disabled = true;
+  feedback.textContent = "Connecting…";
+  try {
+    const result = signup
+      ? await client.auth.signUp({ ...credentials, options: { emailRedirectTo: new URL("login.html" + location.search, location.href).href } })
+      : await client.auth.signInWithPassword(credentials);
+    if (result.error) throw result.error;
+    if (result.data.session) location.replace(gameDestination());
+    else feedback.textContent = "Check your email for the confirmation link, then sign in here.";
+  } catch (error) {
+    feedback.textContent = error.message;
+  } finally {
+    for (const button of form.querySelectorAll("button")) button.disabled = false;
+  }
+};
+</script></body></html>

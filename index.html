@@ -12,7 +12,7 @@
 <body>
   <div class="backdrop" aria-hidden="true"></div>
 
-  <main class="app">
+  <main hidden class="app">
     <header class="topbar">
       <div class="brand" aria-label="THE ARCADE WORLDS">
         <span class="brand-x">X</span><span class="brand-o">O</span>
@@ -21,7 +21,7 @@
       <div id="netChip" class="net" data-state="connecting" role="status">
         <span class="dot"></span><span id="netText">Connecting</span>
       </div>
-    </header>
+    <button id="signOut" class="btn btn-ghost btn-sm" type="button">Sign out</button></header>
 
     <div id="setupBanner" class="banner" role="alert" hidden>
       <strong>Online play isn't set up yet.</strong>
@@ -30,6 +30,7 @@
       Until then, Create Room and Join Room stay disabled.
     </div>
 
+    <a class="btn btn-secondary" href="quiz.html#arcade">Play solo arcade games</a>
     <!-- LOBBY -->
     <section id="lobby" class="panel lobby">
       <h1 class="headline">Play Tic-Tac-Toe<br>with a friend.</h1>
@@ -113,6 +114,15 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js"></script>
+  <p id="loading" role="status">Opening THE ARCADE WORLDS…</p>
+<script type="module">
+try {
+  const { openGame } = await import("./account.js");
+  await openGame("./app.js");
+  document.querySelector("#loading").remove();
+} catch {
+  document.querySelector("#loading").textContent = "Could not load the game. Check your connection and reload.";
+}
+</script>
 </body>
 </html>

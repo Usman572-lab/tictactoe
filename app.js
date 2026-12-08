@@ -15,7 +15,7 @@
 //  Everything the server knows lives in supabase-setup.sql.
 // ============================================================================
 
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/+esm";
+import { client } from "./account.js";
 import { initRoomChat, stopRoomChat } from "./chat.js";
 import {
   SUPABASE_URL,
@@ -727,34 +727,11 @@ async function main() {
   if (keyLooksSecret()) { showSecretKeyError(); return; }
 
   setNet("connecting");
-  try {
-    sb = createClient(SUPABASE_URL.trim(), SUPABASE_PUBLISHABLE_KEY.trim(), {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
-    });
-  } catch (err) {
-    console.error(err);
-    setNet("offline");
-    setLobbyMsg("Supabase couldn't start. Re-check the values in supabase-config.js.", "error");
-    return;
-  }
-
-  try {
-    const { data: sessionData } = await sb.auth.getSession();
-    let user = sessionData && sessionData.session ? sessionData.session.user : null;
-    if (!user) {
-      const { data, error } = await sb.auth.signInAnonymously();
-      if (error) throw error;
-      user = data.user;
-    }
-    S.uid = user.id;
-  } catch (err) {
-    showAuthError(err);
-    return;
-  }
-
-  sb.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT" && S.code) exitToLobby("You were signed out. Reload the page.", "error");
-  });
+  sb = client;
+  const { data } = await sb.auth.getSession();
+  const user = data.session?.user;
+  if (!user?.email || user.is_anonymous) return;
+  S.uid = user.id;
 
   setNet("online");
   setBusy(false);
