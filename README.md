@@ -1,140 +1,57 @@
 # THE ARCADE WORLDS
 
-This guide covers online multiplayer Tic-Tac-Toe on THE ARCADE WORLDS.
-Create a room, share the code, and play a friend. GitHub Pages hosts the
-HTML, CSS, and JavaScript. Supabase handles anonymous sign-in, room data,
-and live board updates.
+A browser arcade with four solo games and online Tic-Tac-Toe. GitHub Pages serves the site. Supabase handles multiplayer accounts, rooms, and live updates.
 
-> GitHub Pages only serves the files. Until you finish the Supabase steps below, the page shows a "not set up"
-> banner and Create/Join stay disabled. Online play does not work before then.
+[Open the lobby](https://usman572-lab.github.io/tictactoe/) · [Play the solo arcade](https://usman572-lab.github.io/tictactoe/quiz.html#arcade)
 
-## What has and has not been tested
+## Play solo
 
-| Part | Status |
-|---|---|
-| `app.js` and `supabase-config.js` JavaScript syntax | Checked with Node. |
-| Client logic (sign-in, create, join, moves, win display, rematch, opponent offline, leave, error messages) | Smoke-tested in Node against a **fake in-memory Supabase client** that imitates the SQL rules. This proves the page code runs; it does **not** prove Supabase behaves the same. |
-| Secret-key guard in `supabase-config.js` | Tested in Node. |
-| `supabase-setup.sql` | **NOT tested.** Written carefully and checked for balanced quotes and brackets only. No Postgres was available to run it. |
-| `supabase-tests.sql` | **NOT run.** You run it in step 5. |
-| Realtime delivery (live board updates, Presence, the private-channel policies) | **NOT tested.** Needs a real project and two browsers (step 8). |
-| Loading the Supabase library from the CDN, the GitHub Pages deployment, and the visual layout on real phones/Chromebooks | **NOT tested.** |
+Choose **Play solo arcade games** on the homepage. No account or sign-in is needed.
 
-Do steps 5 and 8 before you trust it, and tell me about any failure.
+| Game | Goal |
+| --- | --- |
+| Void Striker | Shoot enemies and survive waves. |
+| Neon Rush | Jump over obstacles. |
+| Brick Havoc | Break every brick. |
+| Undead Outlast | Survive the zombie swarm. |
 
-## Files
+## Play Tic-Tac-Toe with a friend
 
-| File | What it is |
-|---|---|
-| `index.html` | The page (lobby and game screens) |
-| `style.css` | The black and neon design |
-| `app.js` | Game screen logic and Supabase client code |
-| `supabase-config.js` | **You edit this**: paste your Supabase URL and publishable key |
-| `supabase-setup.sql` | **You run this once** in the Supabase SQL Editor: table, RLS, game rules, Realtime policies |
-| `supabase-tests.sql` | **You run this once** to check security and game rules (optional but strongly recommended) |
-| `README.md` | This guide |
+1. Open the lobby. Under **Sign in for multiplayer**, enter your email and password and choose **Sign in**. If you're new, choose **Create account**. If asked to confirm your email, open the confirmation link, then return to the lobby and sign in.
+2. Choose **Create room**. Share the six-character room code or the invite link with your friend.
+3. Your friend signs in with their own account, enters the room code or pastes the invite link into **Room code**, then chooses **Join room**. Opening the invite link directly also fills in the code.
+4. Play a round. For another round, both players choose **Rematch**. Use **Leave room** when you're done.
 
-## How it works and why it is secure
+There is no separate login page. You can browse the lobby or open the solo arcade before signing in.
 
-- Each browser signs in **anonymously**, which gives it a private user id. No accounts or emails.
-- The browser can only **read** rooms it plays in (RLS policy). A stranger cannot list rooms or peek at a room.
-- The browser can **not insert, update or delete** anything directly. Those privileges are revoked and no write policies exist.
-- All changes go through five database functions that run on the server and check who is calling:
-  `create_room`, `join_room`, `make_move`, `request_rematch`, `leave_room`. They verify the player, whose turn it is,
-  that the cell is empty, and that the round is not over. They also work out the win or draw and update the score themselves,
-  so the website cannot fake a result. A rematch resets the board on the server only after **both** players ask.
-- "Is my opponent online?" uses Realtime **Presence** on a **private** channel. Policies on `realtime.messages`
-  allow only the two players of a room to join its channel, and only for presence.
-- The website contains only the project URL and the **publishable** key. These are meant to be public. Do not ever
-  put a **secret** or **service_role** key in these files; `app.js` refuses to start if it detects one.
+## Maintainer setup
 
----
+You don't need these steps to play on the existing site. For a new deployment:
 
-## Step 1. Create a Supabase project
+1. **Configure Supabase Auth.** Enable email/password sign-in and allow new accounts if players should be able to register from the lobby. Keep **Allow anonymous sign-ins** off for an email-only deployment. The lobby rejects anonymous sessions, but the frontend check does not verify or replace backend settings and database policies.
+2. **Set the authentication return URL.** In Supabase Auth URL Configuration, set **Site URL** to the published homepage, including the project path and trailing slash (for this site, `https://usman572-lab.github.io/tictactoe/`). Add the actual URLs you use for email confirmation to the redirect allow list. If you also register from an invite URL, check that confirmation returns to the intended lobby. See [Supabase redirect URL configuration](https://supabase.com/docs/guides/auth/redirect-urls) and [email/password authentication](https://supabase.com/docs/guides/auth/passwords).
+3. **Use an existing configured database or recover its schema first.** The old `supabase-setup.sql` and `supabase-tests.sql` are not in this branch. The checked-in frontend alone cannot set up multiplayer on a blank Supabase project. Before deploying against a fresh project, obtain the versioned schema or a schema-only backup from the working project, and review its room functions, permissions, Realtime setup, and any chat configuration. Keep the existing database in place if you're only updating the website.
+4. **Configure the frontend.** In [`supabase-config.js`](supabase-config.js), set your project URL and public publishable key. An older project may call its public key the legacy `anon` key; that key is separate from the anonymous sign-in setting. Never put a secret key, `service_role` key, or database password in the repository.
+5. **Publish the complete site.** In GitHub **Settings → Pages**, choose **Deploy from a branch**, then **main** and **/ (root)**. Keep all frontend files together; the homepage imports additional JavaScript modules and the solo arcade has its own scripts and styles. No npm install or custom build command is required. See [GitHub Pages publishing settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
-1. Go to <https://supabase.com>, sign in, and click **New project**.
-2. Choose a name, a strong database password (save it somewhere safe; you won't need it for this game), and the region closest to you and your friends.
-3. Wait for the project to finish setting up.
+For an optional local preview, run `python3 -m http.server 8000` from the repository folder and open `http://localhost:8000/`. Don't open the HTML files directly with `file://`: the site uses JavaScript modules. Add the local return URL to your Supabase allow list if you're testing email confirmation locally.
 
-## Step 2. Turn on anonymous sign-ins
+## What to test after changes
 
-1. Open **Authentication** and find **Sign In / Providers** (the exact menu wording changes sometimes).
-2. Turn on **Allow anonymous sign-ins** and save.
+Use two separate accounts in two browser profiles or on two devices. Two tabs signed into the same account are not two players.
 
-## Step 3. Run the setup SQL
-
-1. Open **SQL Editor** and click **New query**.
-2. Paste the **entire** contents of `supabase-setup.sql` and click **Run**.
-3. It should finish without errors. It is safe to run again.
-
-## Step 4. Paste your URL and key into `supabase-config.js`
-
-1. Open **Project Settings** and find **API Keys** (or **API**).
-2. Copy the **Project URL** (looks like `https://abcdefgh.supabase.co`) and the **publishable** key (`sb_publishable_...`;
-   an older project may show an **anon** key instead, which also works).
-3. Open `supabase-config.js` and replace the two `PASTE_...` values.
-
-Never copy the **secret** key or the **service_role** key.
-
-## Step 5. Run the test script (strongly recommended)
-
-1. In the SQL Editor, open a new query, paste the entire contents of `supabase-tests.sql`, and click **Run**.
-2. You get a table of results. **Every row must show `passed = true`**, and the last row is a SUMMARY.
-3. The script pretends to be several players and a stranger, tries legal moves and cheating attempts, and then **rolls everything back**,
-   so it leaves no data behind and never touches real users.
-4. If any row is `false` (or an "UNEXPECTED ERROR" row appears), copy the `test` and `detail` columns and send them to me. Do not play until it is fixed.
-
-## Step 6. (Optional) try it on your own computer
-
-Browsers block `import` from `file://`, so do not double-click `index.html`. Either skip to step 7, or run a small local
-server in this folder (needs Python): `python3 -m http.server 8000`, then open <http://localhost:8000>.
-
-## Step 7. Publish on GitHub Pages (no build command)
-
-1. Open the `Usman572-lab/tictactoe` repository on GitHub.
-2. Click **Add file > Upload files** and upload `index.html`, `style.css`, `app.js` and `supabase-config.js`
-   (the other files are optional). Click **Commit changes**.
-3. Open **Settings > Pages**. Under **Build and deployment**, set **Source: Deploy from a branch**,
-   **Branch: main**, folder **/ (root)**, and **Save**.
-4. After a minute or two your site is live at `https://usman572-lab.github.io/tictactoe/`.
-
-Nothing is compiled. The Supabase library is loaded from the jsDelivr CDN at a fixed version (`2.110.1`) set at the top of `app.js`.
-Supabase accepts requests from any website by default, so there is no domain list to configure.
-
-## Step 8. Test with two different browsers
-
-Each browser profile is a separate player. **Two tabs in the same browser are the same player**, so they cannot be opponents.
-
-1. Browser A (for example Chrome): open the site and click **Create room**. Note the code.
-2. Browser B (Firefox, Edge, a Chrome Incognito window, or your phone): open the site, enter the code, click **Join room**.
-3. Both screens should say **Connected**. Check that:
-   - only the player whose turn it is can click, and occupied squares cannot be clicked;
-   - moves, scores and results appear on both screens within a moment;
-   - closing one browser's tab shows **Opponent disconnected** on the other, and reopening the site rejoins automatically;
-   - after a round, pressing **Rematch** on both sides resets the board and the other player starts;
-   - **Leave room** as the guest returns the host to "Waiting for opponent"; as the host it closes the room for both.
-
----
+- While signed out, open the lobby and start a solo game. **Create room** and **Join room** should not be available to a guest.
+- Register a test account and, if required, confirm the email. Verify that the link returns to the lobby and that sign-in enables the multiplayer controls.
+- Create a room with the first account. Join with the second using a code, then repeat with an invite link. Check that moves and results match on both screens.
+- Try **Rematch**, a page reload, and **Leave room**. If you use room chat, check text delivery and test microphone permissions and two-way audio separately.
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---|---|
-| Yellow "not set up" banner | `supabase-config.js` still has `PASTE_...` values. |
-| "Unsafe key" / message about a SECRET key | You pasted the wrong key. Use the publishable (or anon) key only. If a secret key was ever uploaded to GitHub, rotate it in Supabase. |
-| "Sign-in failed ... Allow anonymous sign-ins" | Step 2. |
-| "The game database isn't set up yet" | Step 3: run `supabase-setup.sql`. |
-| "The database refused the request (permissions)" | Re-run `supabase-setup.sql` (it resets the privileges). |
-| Board does not update live for the other player | In the SQL Editor run `select * from pg_publication_tables where pubname = 'supabase_realtime';` and check that `rooms` is listed. If not, re-run `supabase-setup.sql`. The page also re-checks the room every 20 seconds as a fallback. |
-| Never shows "Opponent disconnected", or always shows it | Presence uses private-channel policies on `realtime.messages`. Re-run `supabase-setup.sql` and check the browser console (F12) for a "Presence channel error". The game still works without presence. |
-| "Room not found" | Wrong code, or the host already left (leaving closes the room). Codes never contain `I`, `O`, `0` or `1`. |
-| First load after a quiet week is slow or fails | Free Supabase projects can **pause** after a period of inactivity. Open the dashboard and restore the project. Check Supabase's current free-plan rules. |
-
-## Good to know
-
-- **Cleanup:** rooms idle for 12 hours are deleted automatically whenever anyone creates a room. An optional scheduled job is described at the bottom of `supabase-setup.sql`.
-- **Limits:** a player can host at most 3 active rooms at a time.
-- **Abuse protection:** anonymous accounts are easy to create. CAPTCHA is deliberately **not** enabled in this version. If strangers start abusing the game, turn it on in Supabase Authentication settings (it also requires adding the CAPTCHA widget to the page).
-- **Room codes** have 6 characters from a 32-character alphabet (about a billion combinations) and are generated on the server.
-- If a player closes the tab mid-game, their seat is kept. They rejoin from the same browser and the page resumes automatically.
-- The Supabase library version is pinned in `app.js`. You can raise it later after checking that the game still works.
+| What you see | What to check |
+| --- | --- |
+| The confirmation email doesn't arrive | Check spam and the address you entered. If it still doesn't arrive, the maintainer should check the project's Auth email delivery and limits. |
+| The confirmation link opens the wrong page | Check the Site URL and allowed redirect URLs in Supabase, including the `/tictactoe/` path. |
+| Create/Join stays disabled | Confirm you're signed in with an email account. If you see the setup banner or a connection error, the maintainer should check the public project URL and key, project status, and browser network errors. Do not enable anonymous sign-in as a workaround. |
+| Room not found | Check the six-character code or ask the host for a new invite. A room may no longer exist if the host left. |
+| Moves or chat don't reach the other player | First check that both players joined the same room. The maintainer should then check the room service, Realtime connection, and backend policies. |
+| Voice chat doesn't connect | Allow microphone access in your browser and check that both players joined voice. Voice also depends on browser and network support. |
