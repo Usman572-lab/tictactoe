@@ -25,8 +25,7 @@
 
     <div id="setupBanner" class="banner" role="alert" hidden>
       <strong>Online play isn't set up yet.</strong>
-      Open <code>supabase-config.js</code>, paste your Supabase project URL and publishable key, and run
-      <code>supabase-setup.sql</code> in the Supabase SQL Editor. Setup steps are in <code>README.md</code>.
+      Check the Supabase project URL, publishable key, and room database. Setup steps are in <code>README.md</code>.
       Until then, Create Room and Join Room stay disabled.
     </div>
 
@@ -34,15 +33,8 @@
     <!-- LOBBY -->
     <section id="lobby" class="panel lobby">
       <h1 class="headline">Play Tic-Tac-Toe<br>with a friend.</h1>
-      <p class="lede">Create a room, send the code, and the board syncs live between both devices.</p>
+      <p class="lede">Create a room and send the code to a friend. No email or password needed.</p>
 
-      <section id="memberLogin" hidden><h2>Sign in for multiplayer</h2><form method="dialog" id="accountForm" style="display:grid;gap:12px">
-<label>Email <input class="quiz-input" type="email" name="email" autocomplete="email" required></label>
-<label>Password <input type="password" name="password" autocomplete="current-password" required></label>
-<button class="btn btn-primary" value="login">Sign in</button>
-<button class="btn btn-secondary" value="signup">Create account</button>
-</form><p id="feedback" role="status" aria-live="polite"></p></section>
-      <button id="signOut" class="btn btn-ghost" hidden>Sign out</button>
       <button id="createBtn" class="btn btn-primary" type="button" disabled>Create room</button>
 
       <div class="or"><span>or paste a room code or invite link</span></div>

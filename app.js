@@ -3,7 +3,7 @@
 //  Vanilla JS + the Supabase JS client loaded from a CDN (no build step).
 //
 //  How the pieces fit:
-//    * Auth      : anonymous sign-in (each browser gets a private user id).
+//    * Auth      : automatic guest sessions; existing sessions are reused.
 //    * Reading   : the browser may only SELECT rooms it plays in (Row Level Security).
 //    * Writing   : ONLY through five database functions (create_room, join_room,
 //                  make_move, request_rematch, leave_room). The server checks turn
@@ -147,10 +147,10 @@ function explain(error) {
   const code = String(error.code || "");
   if (RPC_MESSAGES[msg]) return RPC_MESSAGES[msg];
   if (code === "PGRST202" || code === "42883" || /could not find the function|schema cache/i.test(msg)) {
-    return "The game database isn't set up yet. Run supabase-setup.sql in the Supabase SQL Editor (README step 3).";
+    return "The game database isn't ready yet. See the maintainer setup in README.md.";
   }
   if (code === "42501" || /permission denied/i.test(msg)) {
-    return "The database refused the request (permissions). Re-run supabase-setup.sql.";
+    return "The database refused the request. Ask the site maintainer to check room permissions.";
   }
   if (/jwt|token/i.test(msg)) return "Your session expired. Reload the page.";
   if (/fetch|network/i.test(msg)) return "Couldn't reach Supabase. Check your connection.";
@@ -649,13 +649,13 @@ function showAuthError(err) {
   const code = String((err && err.code) || "");
   const msg = String((err && err.message) || "");
   if (code === "anonymous_provider_disabled" || /anonymous sign-ins are disabled/i.test(msg)) {
-    setLobbyMsg("Sign-in failed. In Supabase, open Authentication > Sign In / Providers and turn on 'Allow anonymous sign-ins'.", "error");
+    setLobbyMsg("Guest play is turned off in the server settings. Please try again later.", "error");
   } else if (/invalid api key|apikey/i.test(msg) || code === "401") {
     setLobbyMsg("Supabase rejected the key in supabase-config.js. Re-copy the project URL and publishable key.", "error");
   } else if (/fetch|network/i.test(msg)) {
     setLobbyMsg("Couldn't reach Supabase. Check supabase-config.js and your connection.", "error");
   } else {
-    setLobbyMsg(`Couldn't sign in${code ? ` (${code})` : ""}. ${msg}`.trim(), "error");
+    setLobbyMsg(`Couldn't start a guest session${code ? ` (${code})` : ""}. ${msg}`.trim(), "error");
   }
 }
 
@@ -728,43 +728,22 @@ async function main() {
 
   setNet("connecting");
   sb = client;
-  const form = $("accountForm");
-  const feedback = $("feedback");
-  form.onsubmit = async event => {
-  event.preventDefault();
-  const signup = event.submitter?.value === "signup";
-  const credentials = { email: form.elements.email.value.trim(), password: form.elements.password.value };
-  for (const button of form.querySelectorAll("button")) button.disabled = true;
-  feedback.textContent = "Connecting…";
   try {
-    const result = signup
-      ? await client.auth.signUp({ ...credentials, options: { emailRedirectTo: location.href } })
-      : await client.auth.signInWithPassword(credentials);
-    if (result.error) throw result.error;
-    if (result.data.session) location.reload();
-    else feedback.textContent = "Check your email for the confirmation link, then sign in here.";
+    const current = await sb.auth.getSession();
+    if (current.error) throw current.error;
+    const user = current.data.session?.user;
+    if (user?.id) {
+      S.uid = user.id;
+    } else {
+      const guest = await sb.auth.signInAnonymously();
+      if (guest.error) throw guest.error;
+      if (!guest.data.session?.user?.id) throw new Error("Guest session was not created.");
+      S.uid = guest.data.session.user.id;
+    }
   } catch (error) {
-    feedback.textContent = error.message;
-  } finally {
-    for (const button of form.querySelectorAll("button")) button.disabled = false;
-  }
-  };
-  const { data } = await sb.auth.getUser();
-  const user = data.user;
-  if (!user?.email || user.is_anonymous) {
-    $("memberLogin").hidden = false;
-    el.netText.textContent = "Guest";
+    showAuthError(error);
     return;
   }
-  S.uid = user.id;
-  $("signOut").hidden = false;
-  $("signOut").onclick = async () => {
-    const { error } = await sb.auth.signOut({ scope: "local" });
-    if (error) showToast(error.message, "error");
-  };
-  sb.auth.onAuthStateChange((_event, session) => {
-    if (session?.user.id !== user.id) location.reload();
-  });
 
   setNet("online");
   setBusy(false);
