@@ -4,6 +4,8 @@ A browser arcade with four solo games and online Tic-Tac-Toe. GitHub Pages serve
 
 [Open the lobby](https://usman572-lab.github.io/tictactoe/) · [Play the solo arcade](https://usman572-lab.github.io/tictactoe/quiz.html#arcade)
 
+[See more projects in Usman's portfolio](https://usman-front-end-portfolio.steelybough.chatgpt.site/)
+
 ## Play solo
 
 Choose **Play solo arcade games** on the homepage. No account or sign-in is needed.
