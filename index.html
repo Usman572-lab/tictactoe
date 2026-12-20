@@ -8,8 +8,9 @@
   <meta name="description" content="Play online Tic-Tac-Toe with a friend on THE ARCADE WORLDS. Create a room and share the code to start a match.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath d='M18 18l28 28M46 18L18 46' stroke='%2300f0ff' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="arcade-design.css">
 </head>
-<body>
+<body class="arcade-v2 lobby-v2">
   <div class="backdrop" aria-hidden="true"></div>
 
   <main class="app">
@@ -29,10 +30,10 @@
       Until then, Create Room and Join Room stay disabled.
     </div>
 
-    <a class="btn btn-secondary" href="quiz.html#arcade">Play solo arcade games</a>
+    <a class="btn btn-secondary arcade-switch" href="quiz.html#arcade">Play solo arcade games</a>
     <!-- LOBBY -->
-    <section id="lobby" class="panel lobby">
-      <h1 class="headline">Play Tic-Tac-Toe<br>with a friend.</h1>
+    <section id="lobby" class="panel lobby"><div class="lobby-entry"><p class="cabinet-kicker">Two players · Tic-Tac-Toe</p>
+      <h1 class="headline">Play Tic-Tac-Toe<br>with a friend</h1>
       <p class="lede">Create a room and send the code to a friend. No email or password needed.</p>
 
       <button id="createBtn" class="btn btn-primary" type="button" disabled>Create room</button>
@@ -46,7 +47,15 @@
         <button id="joinBtn" class="btn btn-secondary" type="submit" disabled>Join room</button>
       </form>
 
-      <p id="lobbyMsg" class="msg" role="status" aria-live="polite"></p>
+      <p id="lobbyMsg" class="msg" role="status" aria-live="polite"></p></div><aside class="cabinet-visual" aria-label="Illustrative Tic-Tac-Toe board">
+  <div class="cabinet-caption"><span>Room board</span><span class="cabinet-meta">3 × 3</span></div>
+  <svg class="board-art" viewBox="0 0 300 252" role="img" aria-label="Illustrative board with X and O marks">
+    <rect x="30" y="6" width="240" height="240" rx="16" fill="#0b0f14"/>
+    <g fill="#141c25" stroke="#303a48"><rect x="42" y="18" width="72" height="72" rx="6"/><rect x="114" y="18" width="72" height="72" rx="6"/><rect x="186" y="18" width="72" height="72" rx="6"/><rect x="42" y="90" width="72" height="72" rx="6"/><rect x="114" y="90" width="72" height="72" rx="6"/><rect x="186" y="90" width="72" height="72" rx="6"/><rect x="42" y="162" width="72" height="72" rx="6"/><rect x="114" y="162" width="72" height="72" rx="6"/><rect x="186" y="162" width="72" height="72" rx="6"/></g>
+    <g stroke="#51dccc" stroke-width="8" stroke-linecap="round" fill="none"><path d="M61 37l34 34m0-34L61 71"/><path d="M133 109l34 34m0-34l-34 34"/><path d="M205 37l34 34m0-34l-34 34"/></g><g fill="none" stroke="#e86aaf" stroke-width="8"><circle cx="150" cy="54" r="21"/><circle cx="78" cy="198" r="21"/></g>
+  </svg>
+  <div class="cabinet-caption cabinet-foot"><span><i class="mini-x"></i> Player X</span><span><i class="mini-o"></i> Player O</span></div>
+</aside>
     </section>
 
     <!-- GAME -->
@@ -104,7 +113,7 @@
         </form>
         <div class="voice-panel">
           <div class="voice-copy"><strong>Voice chat</strong><span id="voiceStatus">Microphone off</span></div>
-          <button id="voiceBtn" class="btn btn-secondary voice-btn" type="button">🎙️ Start voice</button>
+          <button id="voiceBtn" class="btn btn-secondary voice-btn" type="button">Start voice</button>
           <audio id="remoteAudio" autoplay playsinline></audio>
         </div>
       </section>
