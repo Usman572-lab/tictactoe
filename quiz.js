@@ -97,9 +97,79 @@ const miniContent=$("miniGameContent");
 let miniSecret=0, miniTries=0, miniStart=0, miniTimer=null, miniSequence=[], miniInput=[], miniRound=0, miniLocked=false;
 let arcadeCleanup=null;
 const arcadeProfileKey="arcadeWorldsProfileV1";
-function getArcadeProfile(){try{return JSON.parse(localStorage.getItem(arcadeProfileKey))||{xp:0,bests:{},achievements:[]}}catch{return {xp:0,bests:{},achievements:[]}}}
-function saveArcadeProfile(profile){try{localStorage.setItem(arcadeProfileKey,JSON.stringify(profile))}catch{}}
-function showArcadeProfile(){const p=getArcadeProfile();return "XP "+p.xp+" · Best "+Math.max(0,...Object.values(p.bests))+" · Achievements "+p.achievements.length+"/6"}
+const arcadeGames={shooter:"Void Striker",runner:"Neon Rush",bricks:"Brick Havoc",zombie:"Undead Outlast"};
+const badges=[
+ ["score50","⭐ Rising Star","Score 50 in one run"],
+ ["score200","💎 High Roller","Score 200 in one run"],
+ ["personalbest","🏆 Record Breaker","Set a personal best"],
+ ["zombieslayer","🧟 Zombie Slayer","Score 100 in Undead Outlast"],
+ ["survivor","🛡️ Survivor","Finish with lives remaining"],
+ ["xp500","⚡ XP Master","Earn 500 XP"],
+ ["daily1","🎯 Daily Hero","Complete a daily challenge"],
+ ["daily3","🔥 Triple Threat","Complete 3 daily challenges"],
+ ["allgames","🎮 Arcade Explorer","Set a score in all four games"]
+];
+const freshProfile=()=>({xp:0,bests:{},achievements:[],daily:{},dailyCount:0});
+let volatileProfile=freshProfile(),storageFailed=false;
+function getArcadeProfile(){
+ if(storageFailed)return volatileProfile;
+ try {
+  const p=JSON.parse(localStorage.getItem(arcadeProfileKey));
+  if(!p||typeof p!=="object")return volatileProfile;
+  return {...p,xp:Number.isFinite(p.xp)&&p.xp>=0?p.xp:0,
+   bests:Object.fromEntries(Object.keys(arcadeGames).map(k=>[k,Number.isFinite(p.bests?.[k])&&p.bests[k]>=0?p.bests[k]:0])),
+   achievements:Array.isArray(p.achievements)?p.achievements.filter(v=>typeof v==="string"):[],
+   daily:p.daily&&typeof p.daily==="object"&&!Array.isArray(p.daily)?p.daily:{},
+   dailyCount:Number.isSafeInteger(p.dailyCount)&&p.dailyCount>=0?p.dailyCount:0};
+ }catch{storageFailed=true;return volatileProfile}
+}
+function saveArcadeProfile(profile){volatileProfile=profile;try{localStorage.setItem(arcadeProfileKey,JSON.stringify(profile));storageFailed=false}catch{storageFailed=true}}
+function showArcadeProfile(){const p=getArcadeProfile();return "XP "+p.xp+" · Badges "+badges.filter(b=>p.achievements.includes(b[0])).length+"/"+badges.length}
+function todayChallenge(now=new Date()){
+ const date=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
+ const day=date.toISOString().slice(0,10);
+ const rotation=[["shooter",40],["runner",60],["bricks",60],["zombie",50]];
+ const [type,target]=rotation[Math.floor(date.getTime()/86400000)%rotation.length];
+ return {day,type,target};
+}
+function refreshProgress(){
+ const p=getArcadeProfile(),daily=todayChallenge(),entry=p.daily[daily.day]||{};
+ $("dailyChallengeTitle").textContent=arcadeGames[daily.type]+" · "+daily.target+" points";
+ $("dailyChallengeDate").textContent=daily.day+" · Normal difficulty";
+ $("dailyChallengeProgress").textContent=entry.done?"✓ Completed today · "+entry.best+" points":"Best today: "+(entry.best||0)+" / "+daily.target+" · Reward: 50 XP";
+ $("dailyChallengeMeter").max=daily.target;$("dailyChallengeMeter").value=Math.min(daily.target,entry.best||0);
+ $("dailyChallengeBtn").textContent=entry.done?"Replay challenge":"Play daily challenge";
+ $("arcadeXp").textContent=p.xp+" XP";
+ $("arcadeBadgeCount").textContent=badges.filter(b=>p.achievements.includes(b[0])).length+"/"+badges.length+" badges";
+ $("arcadeStorageNote").textContent=storageFailed?"Storage unavailable: progress is temporary.":"Personal progress saved in this browser only. No global leaderboard.";
+ $("arcadeBestScores").replaceChildren(...Object.entries(arcadeGames).map(([id,name])=>{
+  const row=document.createElement("li"),label=document.createElement("span"),score=document.createElement("strong");
+  label.textContent=name;score.textContent=String(p.bests[id]||0);row.append(label,score);return row;
+ }));
+ $("arcadeBadges").replaceChildren(...badges.map(([id,name,desc])=>{
+  const row=document.createElement("li"),label=document.createElement("strong"),details=document.createElement("small"),unlocked=p.achievements.includes(id);
+  row.className=unlocked?"unlocked":"locked";label.textContent=(unlocked?"✓ ":"🔒 ")+name;details.textContent=desc;row.append(label,details);return row;
+ }));
+}
+function recordArcadeRun(type,points,lives,challenge){
+ const profile=getArcadeProfile(),oldBest=profile.bests[type]||0,previous=new Set(profile.achievements);
+ profile.bests[type]=Math.max(oldBest,points);
+ let earned=Math.max(5,Math.floor(points/5)),completed=false;
+ const unlock=id=>{if(!profile.achievements.includes(id))profile.achievements.push(id)};
+ if(points>=50)unlock("score50");if(points>=200)unlock("score200");if(points>oldBest)unlock("personalbest");
+ if(type==="zombie"&&points>=100)unlock("zombieslayer");if(lives>0)unlock("survivor");
+ if(Object.keys(arcadeGames).every(k=>profile.bests[k]>0))unlock("allgames");
+ if(challenge&&challenge.day===todayChallenge().day&&type===challenge.type){
+  const prior=profile.daily[challenge.day]||{},best=Math.max(Number(prior.best)||0,points),done=Boolean(prior.done)||best>=challenge.target;
+  if(done&&!prior.done){earned+=50;profile.dailyCount++;completed=true}
+  profile.daily[challenge.day]={best,done};
+  if(profile.dailyCount>=1)unlock("daily1");if(profile.dailyCount>=3)unlock("daily3");
+  // Keep the complete history; each daily entry is only a tiny date/score record.
+ }
+ profile.xp+=earned;if(profile.xp>=500)unlock("xp500");
+ saveArcadeProfile(profile);
+ return {earned,newBest:points>oldBest,completed,newBadges:badges.filter(b=>!previous.has(b[0])&&profile.achievements.includes(b[0])).map(b=>b[1])};
+}
 function miniBase(title,status){clearTimeout(miniTimer);$("miniGameTitle").textContent=title;$("miniGameStatus").textContent=status;miniContent.replaceChildren();show("miniGamePanel")}
 function miniButton(label,action,cls="btn btn-secondary"){const b=document.createElement("button");b.className=cls;b.type="button";b.textContent=label;b.addEventListener("click",action);return b}
 function startMini(type){
@@ -131,12 +201,12 @@ function startMini(type){
  }
 }
 document.querySelectorAll("[data-mini]").forEach(b=>b.addEventListener("click",()=>{const type=b.dataset.mini;if(["shooter","runner","bricks","zombie"].includes(type))startArcade(type);else startMini(type)}));
-$("miniGameBack").addEventListener("click",()=>{clearTimeout(miniTimer);if(arcadeCleanup){arcadeCleanup();arcadeCleanup=null}cancelAnimationFrame(arcadeLoop);arcadeKeys={};show("home")});
+$("miniGameBack").addEventListener("click",()=>{clearTimeout(miniTimer);if(arcadeCleanup){arcadeCleanup();arcadeCleanup=null}cancelAnimationFrame(arcadeLoop);arcadeKeys={};refreshProgress();show("home")});
 
 
 // Arcade Worlds: VOID STRIKER, NEON RUSH, BRICK HAVOC, UNDEAD OUTLAST
 let arcadeLoop=0, arcadeKeys={}, arcadeState=null;
-function startArcade(type){
+function startArcade(type,challenge=null){
  clearTimeout(miniTimer);
  if(arcadeCleanup){arcadeCleanup();arcadeCleanup=null}
  cancelAnimationFrame(arcadeLoop);arcadeKeys={};
@@ -145,8 +215,9 @@ function startArcade(type){
  const toolbar=document.createElement("div");toolbar.className="arcade-toolbar";
  const difficulty=document.createElement("select");difficulty.className="quiz-input arcade-difficulty";difficulty.setAttribute("aria-label","Difficulty");
  [["easy","Easy"],["normal","Normal"],["hard","Hard"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;difficulty.append(o)});
+ if(challenge){difficulty.value="normal";difficulty.disabled=true}
  let paused=false;const pauseBtn=miniButton("Ⅱ Pause",()=>{paused=!paused;pauseBtn.textContent=paused?"▶ Resume":"Ⅱ Pause";if(!paused)canvas.focus()},"btn btn-secondary");
- const profileLine=document.createElement("p");profileLine.className="quiz-message";profileLine.textContent=showArcadeProfile();
+ const profileLine=document.createElement("p");profileLine.className="quiz-message";profileLine.textContent=showArcadeProfile()+(challenge?" · Daily target: "+challenge.target:"");
  toolbar.append(difficulty,pauseBtn);miniContent.append(toolbar,profileLine);
  const canvas=document.createElement("canvas");canvas.className="arcade-canvas";canvas.width=720;canvas.height=420;canvas.tabIndex=0;canvas.setAttribute("aria-label",titles[type]);miniContent.append(canvas);
  const ctx=canvas.getContext("2d");const controls=document.createElement("div");controls.className="arcade-controls";miniContent.append(controls);
@@ -173,7 +244,15 @@ function startArcade(type){
  const cleanup=()=>{running=false;cancelAnimationFrame(arcadeLoop);window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("blur",blur);canvas.removeEventListener("keydown",keydown);arcadeKeys={}};
  arcadeCleanup=cleanup;
  canvas.addEventListener("keydown",keydown);window.addEventListener("keydown",keydown);window.addEventListener("keyup",keyup);window.addEventListener("blur",blur);
- const finish=(message)=>{if(over)return;over=true;running=false;cancelAnimationFrame(arcadeLoop);const profile=getArcadeProfile(),oldBest=profile.bests[type]||0;profile.bests[type]=Math.max(oldBest,state.score);const earned=Math.max(5,Math.floor(state.score/5));profile.xp+=earned;const unlock=id=>{if(!profile.achievements.includes(id))profile.achievements.push(id)};if(state.score>=50)unlock("score50");if(state.score>=200)unlock("score200");if(state.score>oldBest)unlock("personalbest");if(type==="zombie"&&state.score>=100)unlock("zombieslayer");if(state.lives>0)unlock("survivor");if(profile.xp>=500)unlock("xp500");saveArcadeProfile(profile);profileLine.textContent=showArcadeProfile()+" · +"+earned+" XP";status.textContent=(message||"Run complete! Score: "+state.score)+" · "+(state.score>oldBest?"NEW HIGH SCORE! ":"")+"+"+earned+" XP";const ach=document.createElement("p");ach.className="quiz-message";ach.textContent="Achievements: "+profile.achievements.length+"/6 — "+profile.achievements.join(", ");miniContent.append(ach);controls.append(miniButton("Play again ↻",()=>startArcade(type),"btn btn-primary"))};
+ const finish=(message)=>{
+  if(over)return;over=true;running=false;cancelAnimationFrame(arcadeLoop);
+  const result=recordArcadeRun(type,state.score,state.lives,challenge);
+  profileLine.textContent=showArcadeProfile()+" · +"+result.earned+" XP";
+  status.textContent=(message||"Run complete! Score: "+state.score)+" · "+(result.newBest?"NEW HIGH SCORE! ":"")+"+"+result.earned+" XP"+(result.completed?" · DAILY CHALLENGE COMPLETE!":"");
+  if(result.newBadges.length){const note=document.createElement("p");note.className="quiz-message";note.textContent="New badges: "+result.newBadges.join(" · ");miniContent.append(note)}
+  controls.append(miniButton("Play again ↻",()=>startArcade(type,challenge&&challenge.day===todayChallenge().day?challenge:null),"btn btn-primary"));
+  refreshProgress();
+ };
  function draw(){
   if(!running)return;if(paused){ctx.clearRect(0,0,720,420);ctx.fillStyle="#080b19";ctx.fillRect(0,0,720,420);ctx.fillStyle="#57f7ff";ctx.font="bold 34px system-ui";ctx.textAlign="center";ctx.fillText("PAUSED",360,205);ctx.font="16px system-ui";ctx.fillText("Press Resume to continue",360,240);ctx.textAlign="left";arcadeLoop=requestAnimationFrame(draw);return}frame++;ctx.clearRect(0,0,720,420);ctx.fillStyle="#080b19";ctx.fillRect(0,0,720,420);
   for(let i=0;i<55;i++){ctx.fillStyle="#ffffff66";ctx.fillRect((i*97+frame*(i%3+1))%720,(i*61)%420,2,2)}
@@ -191,8 +270,8 @@ function startArcade(type){
    if(!state.runner){state.runner={y:330,vy:0,obs:[]};p.x=95}
    const r=state.runner;if(arcadeKeys.jump&&r.y>=330)r.vy=-13;r.vy+=.55;r.y=Math.min(330,r.y+r.vy);
    if(frame%(difficulty.value==="easy"?72:difficulty.value==="hard"?43:58)===0)r.obs.push({x:730,w:20+Math.random()*20,h:25+Math.random()*35});
-   r.obs.forEach(o=>{o.x-=difficulty.value==="easy"?4:difficulty.value==="hard"?6.5:5;ctx.fillStyle="#ff4d8d";ctx.fillRect(o.x,365-o.h,o.w,o.h);if(o.x<p.x+18&&o.x+o.w>p.x-18&&r.y+22>365-o.h){state.lives=0;finish()}});
-   r.obs=r.obs.filter(o=>o.x>-40);state.score=Math.floor(frame/5);ctx.fillStyle="#57f7ff";ctx.fillRect(p.x-14,r.y-30,28,30);ctx.fillStyle="#b7ff6a";ctx.fillRect(0,365,720,4);
+   state.score=Math.floor(frame/5);r.obs.forEach(o=>{o.x-=difficulty.value==="easy"?4:difficulty.value==="hard"?6.5:5;ctx.fillStyle="#ff4d8d";ctx.fillRect(o.x,365-o.h,o.w,o.h);if(o.x<p.x+18&&o.x+o.w>p.x-18&&r.y+22>365-o.h){state.lives=0;finish()}});
+   r.obs=r.obs.filter(o=>o.x>-40);ctx.fillStyle="#57f7ff";ctx.fillRect(p.x-14,r.y-30,28,30);ctx.fillStyle="#b7ff6a";ctx.fillRect(0,365,720,4);
   }else if(type==="bricks"){
    if(!state.bricksInit){state.bricksInit=true;for(let y=0;y<5;y++)for(let x=0;x<10;x++)state.bricks.push({x:35+x*66,y:55+y*25,alive:true})}
    if(!state.ball)state.ball={x:360,y:300,vx:3,vy:-4};
@@ -224,7 +303,12 @@ function startArcade(type){
    state.effects=state.effects.filter(e=>{e.life--;if(e.kind==="slash"){ctx.strokeStyle="#57f7ff";ctx.lineWidth=5;ctx.beginPath();ctx.arc(e.x,e.y,48+(10-e.life)*1.2,-.9,.9);ctx.stroke()}else if(e.kind==="particle"){e.x+=e.vx;e.y+=e.vy;e.vy+=.08;ctx.fillStyle="#b7ff6a";ctx.fillRect(e.x,e.y,5,5)}else{ctx.strokeStyle="#ff4d8d";ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,(16-e.life)*2,0,Math.PI*2);ctx.stroke()}return e.life>0});
    ctx.fillStyle="#57f7ff";ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 12px system-ui";ctx.fillText("⚔",p.x-5,p.y+4);if(state.lives<=0)finish();
   }
+  if(!over&&challenge&&state.score>=challenge.target)finish("Daily target reached! Score: "+state.score);
   if(!over){arcadeLoop=requestAnimationFrame(draw)}
  }
  draw();canvas.focus();
 }
+
+$("dailyChallengeBtn").addEventListener("click",()=>{const challenge=todayChallenge();refreshProgress();startArcade(challenge.type,challenge)});
+window.addEventListener("focus",refreshProgress);
+refreshProgress();
