@@ -1,4 +1,3 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/+esm";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, isSupabaseConfigured, keyLooksSecret } from "./supabase-config.js";
 const $=id=>document.getElementById(id);
 const raw=[
@@ -64,7 +63,20 @@ function answer(v,b){if(locked)return;locked=true;clearInterval(tick);let q=qs[i
 function next(){if(!locked)return;if(idx<9){idx++;round()}else finish()}
 function finish(){clearInterval(tick);if(mode==="online"&&host)send({type:"finished",pid,name:pname,score});show("finish");$("finalScore").textContent=score;$("correctCount").textContent=correct+"/10";$("finishTitle").textContent=correct>=8?"Quiz Legend!":correct>=5?"Nice run!":"Keep grinding!";$("finishSummary").textContent="You scored "+score+" points and got "+correct+" out of 10 correct.";$("finishMessage").textContent=mode==="online"?"Your score has been shared with the room.":"Play again for a fresh random set."}
 function send(payload){if(channel)channel.send({type:"broadcast",event:"quiz",payload})}
-async function room(c,isHost){if(!sb){msg("Online battle is unavailable. Solo mode still works.");return}code=c;host=isHost;mode="online";channel=sb.channel("quizbattle:"+c,{config:{broadcast:{self:false}}});channel.on("broadcast",{event:"quiz"},({payload:p})=>{if(p.pid===pid)return;if(p.type==="hello"){$("battleScores").hidden=false;$("battleScores").textContent=p.name+" joined!";$("roomPlayers").textContent=p.name+" has joined the room."; $("startBattleBtn").disabled=!host;$("startBattleBtn").textContent=host?"Start Battle →":"Waiting for host to start…";}
+// Load the online-only SDK on demand so a CDN failure cannot stop solo games.
+let onlineClientLoading=null;
+async function ensureOnlineClient(){
+ if(sb)return sb;
+ if(!isSupabaseConfigured()||keyLooksSecret())return null;
+ if(!onlineClientLoading){
+  onlineClientLoading=import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/+esm")
+   .then(({createClient})=>{sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);return sb})
+   .catch(()=>null)
+   .finally(()=>{onlineClientLoading=null});
+ }
+ return onlineClientLoading;
+}
+async function room(c,isHost){if(!(await ensureOnlineClient())){msg("Online battle is unavailable. Solo mode still works.");return}code=c;host=isHost;mode="online";channel=sb.channel("quizbattle:"+c,{config:{broadcast:{self:false}}});channel.on("broadcast",{event:"quiz"},({payload:p})=>{if(p.pid===pid)return;if(p.type==="hello"){$("battleScores").hidden=false;$("battleScores").textContent=p.name+" joined!";$("roomPlayers").textContent=p.name+" has joined the room."; $("startBattleBtn").disabled=!host;$("startBattleBtn").textContent=host?"Start Battle →":"Waiting for host to start…";}
 if(p.type==="chat")addChat(p.name,p.text,false);
 if(p.type==="start"&&!host){$("roomLobbyMsg").textContent="Host is starting the battle…"}
 if(p.type==="question"&&!host){idx=p.idx;qs[idx]={...p.q};locked=false;clearInterval(tick);$("modeLabel").textContent="ROOM "+code;$("roundNum").textContent=idx+1;$("questionCount").textContent="QUESTION "+(idx+1)+"/10";$("category").textContent=p.q.category;$("questionText").textContent=p.q.question;$("feedback").textContent="Choose quickly!";$("timer").textContent="15";$("score").textContent=score;$("nextBtn").hidden=true;let root=$("answers");root.replaceChildren();p.q.options.forEach((v,i)=>{let b=document.createElement("button");b.className="answer-option";let s=document.createElement("span");s.className="letter";s.textContent=String.fromCharCode(65+i);b.append(s,document.createTextNode(v));b.onclick=()=>{if(locked)return;locked=true;clearInterval(tick);let q=qs[idx],ok=v===q.answer;if(ok){let pts=100+15*10;score+=pts;correct++;$("feedback").textContent="⚡ Correct! +"+pts}else $("feedback").textContent="Answer: "+q.answer;[...root.children].forEach(x=>{x.disabled=true;if(x.textContent.slice(1).trim()===q.answer)x.classList.add("correct");else if(x===b)x.classList.add("wrong")});$("score").textContent=score;$("progressBar").style.width=((idx+1)/10*100)+"%";$("nextBtn").hidden=true;$("feedback").textContent += " Waiting for host…";send({type:"answer",pid,name:pname,answer:v,score,correct,idx})};root.append(b)});show("arena")}if(p.type==="answer"&&host){$("battleScores").hidden=false;$("battleScores").textContent=p.name+" scored "+(p.score||0)+" points so far."}if(p.type==="finished"&&!host){show("finish");$("finalScore").textContent=score;$("correctCount").textContent=correct+"/10";$("finishTitle").textContent="Battle complete!";$("finishSummary").textContent="Your score: "+score+" points."; $("finishMessage").textContent="The host has finished the quiz."}});let connected=await new Promise(resolve=>{let settled=false;const done=ok=>{if(!settled){settled=true;clearTimeout(wait);resolve(ok)}};const wait=setTimeout(()=>done(false),10000);channel.subscribe(status=>{if(status==="SUBSCRIBED")done(true);else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED")done(false)})});if(!connected){msg("Could not connect to Supabase Realtime. Check internet and project Realtime status.");return}send({type:"hello",pid,name:pname});$("lobbyRoomCode").textContent=c;$("roomChatMessages").replaceChildren();$("roomPlayers").textContent=isHost?"Room created. Waiting for your friend to join…":"Connected to room. Waiting for host."; $("startBattleBtn").disabled=true;$("startBattleBtn").textContent=isHost?"Waiting for friend…":"Waiting for host to start…";$("roomLobbyMsg").textContent=isHost?"Share the room code with your friend.":"You joined successfully.";show("roomLobby");msg("");}
@@ -78,7 +90,7 @@ $("roomChatForm").onsubmit=e=>{e.preventDefault();const input=$("roomChatInput")
 $("copyRoomCode").onclick=async()=>{try{await navigator.clipboard.writeText(code);$("roomLobbyMsg").textContent="Room code copied!"}catch{$("roomLobbyMsg").textContent="Your room code is "+code}};
 $("leaveRoomBtn").onclick=()=>{if(channel&&sb)sb.removeChannel(channel);channel=null;mode="solo";host=false;code="";show("home");msg("You left the room.")};
 $("nextBtn").onclick=next;$("againBtn").onclick=()=>{mode="solo";if(channel){sb.removeChannel(channel);channel=null}setQuestions()};
-if(isSupabaseConfigured()&&!keyLooksSecret())sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);else{$("createBtn").disabled=true;$("joinBtn").disabled=true;msg("Online mode needs Supabase configured. Solo quiz is ready.")}
+if(!isSupabaseConfigured()||keyLooksSecret()){$("createBtn").disabled=true;$("joinBtn").disabled=true;msg("Online mode needs Supabase configured. Solo quiz is ready.")}
 
 // ---- Quick solo mini-games (Quiz Battle multiplayer controls are hidden; Tic-Tac-Toe multiplayer remains on index.html) ----
 const miniContent=$("miniGameContent");
