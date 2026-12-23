@@ -30,15 +30,15 @@
       Until then, Create Room and Join Room stay disabled.
     </div>
 
-    <a class="btn btn-secondary arcade-switch" href="quiz.html#arcade">Play solo arcade games</a>
+
     <!-- LOBBY -->
-    <section id="lobby" class="panel lobby"><div class="lobby-entry"><p class="cabinet-kicker">Two players · Tic-Tac-Toe</p>
-      <h1 class="headline">Play Tic-Tac-Toe<br>with a friend</h1>
-      <p class="lede">Create a room and send the code to a friend. No email or password needed.</p>
+    <section id="lobby" class="panel lobby"><div class="match-hero"><div class="lobby-entry"><p class="cabinet-kicker"><span class="feature-dot"></span> Featured multiplayer · 2 players</p>
+      <h1 class="headline">Tic-Tac-Toe<span class="hero-heading-sub">Play with a friend.</span></h1>
+      <p class="lede">Create a private room or join a friend. Real-time matches, text chat and voice chat. No account needed.</p>
 
-      <button id="createBtn" class="btn btn-primary" type="button" disabled>Create room</button>
+      <button id="createBtn" class="btn btn-primary" type="button" disabled>Create room <span aria-hidden="true">→</span></button>
 
-      <div class="or"><span>or paste a room code or invite link</span></div>
+      <div class="or"><span>Already have an invite?</span></div>
 
       <form id="joinForm" class="join" autocomplete="off">
         <label class="sr-only" for="codeInput">Room code</label>
@@ -48,14 +48,13 @@
       </form>
 
       <p id="lobbyMsg" class="msg" role="status" aria-live="polite"></p></div><aside class="cabinet-visual" aria-label="Illustrative Tic-Tac-Toe board">
-  <div class="cabinet-caption"><span>Room board</span><span class="cabinet-meta">3 × 3</span></div>
-  <svg class="board-art" viewBox="0 0 300 252" role="img" aria-label="Illustrative board with X and O marks">
-    <rect x="30" y="6" width="240" height="240" rx="16" fill="#0b0f14"/>
-    <g fill="#141c25" stroke="#303a48"><rect x="42" y="18" width="72" height="72" rx="6"/><rect x="114" y="18" width="72" height="72" rx="6"/><rect x="186" y="18" width="72" height="72" rx="6"/><rect x="42" y="90" width="72" height="72" rx="6"/><rect x="114" y="90" width="72" height="72" rx="6"/><rect x="186" y="90" width="72" height="72" rx="6"/><rect x="42" y="162" width="72" height="72" rx="6"/><rect x="114" y="162" width="72" height="72" rx="6"/><rect x="186" y="162" width="72" height="72" rx="6"/></g>
-    <g stroke="#51dccc" stroke-width="8" stroke-linecap="round" fill="none"><path d="M61 37l34 34m0-34L61 71"/><path d="M133 109l34 34m0-34l-34 34"/><path d="M205 37l34 34m0-34l-34 34"/></g><g fill="none" stroke="#e86aaf" stroke-width="8"><circle cx="150" cy="54" r="21"/><circle cx="78" cy="198" r="21"/></g>
-  </svg>
-  <div class="cabinet-caption cabinet-foot"><span><i class="mini-x"></i> Player X</span><span><i class="mini-o"></i> Player O</span></div>
-</aside>
+<div class="cabinet-caption"><span>Player X</span><span class="cabinet-meta">VS</span><span>Player O</span></div>
+<div class="match-board-art" aria-hidden="true">
+ <span class="mark-x">×</span><span class="mark-o">○</span><span></span>
+ <span></span><span class="mark-x">×</span><span class="mark-o">○</span>
+ <span class="mark-o">○</span><span></span><span class="mark-x">×</span>
+</div>
+<div class="cabinet-caption cabinet-foot"><span>3 × 3 board</span><span>Invite-only rooms</span></div></aside></div><section class="home-collection" aria-labelledby="solo-title"><div class="collection-heading"><div><p class="edition-label">Play on your own</p><h2 id="solo-title">Solo games</h2></div><a href="quiz.html#arcade" class="collection-link">Browse games <span aria-hidden="true">→</span></a></div><div class="home-game-grid"><a class="home-game-card" href="quiz.html#game-shooter"><span class="game-card-art"><svg viewBox="0 0 220 116" aria-hidden="true"><rect width="220" height="116" fill="#090e19"/><g fill="#c0d2df" opacity=".55"><rect x="17" y="16" width="2" height="2"/><rect x="47" y="52" width="2" height="2"/><rect x="151" y="10" width="2" height="2"/><rect x="190" y="60" width="2" height="2"/><rect x="80" y="15" width="2" height="2"/></g><g fill="#ee6698"><circle cx="58" cy="27" r="10"/><circle cx="129" cy="39" r="9"/><circle cx="176" cy="19" r="8"/></g><g fill="#63e2e6"><rect x="108" y="39" width="4" height="13"/><rect x="108" y="67" width="4" height="13"/><path d="M110 87l-14 18 14-5 14 5z"/></g></svg></span><span class="home-game-copy"><strong>Space shooter</strong><small>Void Striker</small></span><span class="tile-arrow" aria-hidden="true">↗</span></a><a class="home-game-card" href="quiz.html#game-runner"><span class="game-card-art"><svg viewBox="0 0 220 116" aria-hidden="true"><rect width="220" height="116" fill="#0b1320"/><g fill="#192b43"><path d="M0 48h23v50H0zm33-16h32v66H33zm47 24h22v42H80zm36-36h30v78h-30zm44 25h23v53h-23zm37-9h23v62h-23z"/></g><path d="M0 100h220" stroke="#aee283" stroke-width="3"/><g fill="#ef668f"><rect x="126" y="74" width="15" height="26"/><rect x="169" y="54" width="22" height="46"/></g><rect x="85" y="61" width="15" height="20" rx="2" fill="#59dbe7"/><path d="M8 85h32m-18 5h28" stroke="#638095" opacity=".6"/></svg></span><span class="home-game-copy"><strong>Obstacle runner</strong><small>Neon Rush</small></span><span class="tile-arrow" aria-hidden="true">↗</span></a><a class="home-game-card" href="quiz.html#game-bricks"><span class="game-card-art"><svg viewBox="0 0 220 116" aria-hidden="true"><rect width="220" height="116" fill="#0a0f1b"/><g fill="#e76c9f"><rect x="20" y="12" width="41" height="13" rx="1"/><rect x="65" y="12" width="41" height="13" rx="1"/><rect x="110" y="12" width="41" height="13" rx="1"/><rect x="155" y="12" width="41" height="13" rx="1"/></g><g fill="#8fd6ee"><rect x="20" y="29" width="41" height="13" rx="1"/><rect x="110" y="29" width="41" height="13" rx="1"/><rect x="155" y="29" width="41" height="13" rx="1"/></g><g fill="#b8dc89"><rect x="20" y="46" width="41" height="13" rx="1"/><rect x="65" y="46" width="41" height="13" rx="1"/><rect x="155" y="46" width="41" height="13" rx="1"/></g><path d="M111 79l8 6 12 7" fill="none" stroke="#538599" stroke-dasharray="2 4"/><circle cx="107" cy="75" r="5" fill="#63e2e6"/><rect x="76" y="104" width="66" height="6" rx="2" fill="#e8eff4"/></svg></span><span class="home-game-copy"><strong>Brick breaker</strong><small>Brick Havoc</small></span><span class="tile-arrow" aria-hidden="true">↗</span></a><a class="home-game-card" href="quiz.html#game-zombie"><span class="game-card-art"><svg viewBox="0 0 220 116" aria-hidden="true"><rect width="220" height="116" fill="#0a1416"/><g stroke="#27332e" fill="none" opacity=".8"><path d="M0 38h220M0 76h220M55 0v116M110 0v116M165 0v116"/></g><g fill="#9fd574"><circle cx="42" cy="26" r="12"/><circle cx="174" cy="25" r="12"/><circle cx="178" cy="86" r="12"/><circle cx="53" cy="88" r="12"/></g><g fill="#14271c"><path d="M36 23h4v3h-4zm8 0h4v3h-4zm132-1h4v3h-4zm-8 0h4v3h-4zm10 61h4v3h-4zm6 0h4v3h-4zm-134 1h4v3h-4zm8 0h4v3h-4z"/></g><circle cx="108" cy="59" r="13" fill="#57dada"/><path d="M122 78a26 26 0 0 0 5-39" fill="none" stroke="#97f3ed" stroke-width="3"/><path d="M104 57h8m-4-4v8" stroke="#efffff" stroke-width="2"/></svg></span><span class="home-game-copy"><strong>Zombie survival</strong><small>Undead Outlast</small></span><span class="tile-arrow" aria-hidden="true">↗</span></a></div><a class="score-link" href="quiz.html#dailyChallengeTitle">Daily challenge, scores & badges <span aria-hidden="true">→</span></a></section>
     </section>
 
     <!-- GAME -->
