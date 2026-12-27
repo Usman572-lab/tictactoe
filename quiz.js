@@ -211,18 +211,19 @@ function startArcade(type,challenge=null){
  if(arcadeCleanup){arcadeCleanup();arcadeCleanup=null}
  cancelAnimationFrame(arcadeLoop);arcadeKeys={};
  const titles={shooter:"🚀 VOID STRIKER",runner:"🏃 NEON RUSH",bricks:"🧱 BRICK HAVOC",zombie:"🧟 UNDEAD OUTLAST"};
- miniBase(titles[type]||"Arcade Game","Use keyboard controls or on-screen controls. Beat your high score!");
+ miniBase(titles[type]||"Arcade Game","Use keyboard or on-screen controls. Switching apps pauses the game; press Resume to continue.");
  const toolbar=document.createElement("div");toolbar.className="arcade-toolbar";
  const difficulty=document.createElement("select");difficulty.className="quiz-input arcade-difficulty";difficulty.setAttribute("aria-label","Difficulty");
  [["easy","Easy"],["normal","Normal"],["hard","Hard"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;difficulty.append(o)});
  if(challenge){difficulty.value="normal";difficulty.disabled=true}
- let paused=false;const pauseBtn=miniButton("Ⅱ Pause",()=>{paused=!paused;pauseBtn.textContent=paused?"▶ Resume":"Ⅱ Pause";if(!paused)canvas.focus()},"btn btn-secondary");
+ let paused=false;const setPaused=(next)=>{if(!running||over)return;paused=next;arcadeKeys={};pauseBtn.textContent=paused?"▶ Resume":"Ⅱ Pause";if(!paused)canvas.focus()};
+ const pauseBtn=miniButton("Ⅱ Pause",()=>setPaused(!paused),"btn btn-secondary");
  const profileLine=document.createElement("p");profileLine.className="quiz-message";profileLine.textContent=showArcadeProfile()+(challenge?" · Daily target: "+challenge.target:"");
  toolbar.append(difficulty,pauseBtn);miniContent.append(toolbar,profileLine);
  const canvas=document.createElement("canvas");canvas.className="arcade-canvas";canvas.width=720;canvas.height=420;canvas.tabIndex=0;canvas.setAttribute("aria-label",titles[type]);miniContent.append(canvas);
  const ctx=canvas.getContext("2d");const controls=document.createElement("div");controls.className="arcade-controls";miniContent.append(controls);
  const status=document.createElement("p");status.className="quiz-message";miniContent.append(status);
- const make=(label,key)=>{const b=miniButton(label,()=>{},"btn btn-secondary arcade-key");const down=e=>{if(e)e.preventDefault();arcadeKeys[key]=true};const up=e=>{if(e)e.preventDefault();arcadeKeys[key]=false};b.addEventListener("pointerdown",down);b.addEventListener("pointerup",up);b.addEventListener("pointerleave",up);b.addEventListener("pointercancel",up);b.addEventListener("contextmenu",e=>e.preventDefault());controls.append(b)};
+ const make=(label,key)=>{const b=miniButton(label,()=>{},"btn btn-secondary arcade-key");const down=e=>{if(e)e.preventDefault();if(!paused&&running)arcadeKeys[key]=true};const up=e=>{if(e)e.preventDefault();arcadeKeys[key]=false};b.addEventListener("pointerdown",down);b.addEventListener("pointerup",up);b.addEventListener("pointerleave",up);b.addEventListener("pointercancel",up);b.addEventListener("contextmenu",e=>e.preventDefault());controls.append(b)};
  let running=true,score=0,frame=0,over=false;
  const state={type,player:{x:360,y:350,w:26,h:26,vx:0,vy:0},objects:[],bullets:[],bricks:[],effects:[],score:0,lives:3};
  arcadeState=state;
@@ -238,14 +239,15 @@ function startArcade(type,challenge=null){
   if(e.key===" "||e.key==="Spacebar")return type==="runner"?"jump":"fire";
   return null;
  };
- const keydown=e=>{const key=keyFor(e);if(key){e.preventDefault();arcadeKeys[key]=true}};
+ const keydown=e=>{const key=keyFor(e);if(key){e.preventDefault();if(!paused&&running)arcadeKeys[key]=true}};
  const keyup=e=>{const key=keyFor(e);if(key){e.preventDefault();arcadeKeys[key]=false}};
- const blur=()=>{arcadeKeys={}};
- const cleanup=()=>{running=false;cancelAnimationFrame(arcadeLoop);window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("blur",blur);canvas.removeEventListener("keydown",keydown);arcadeKeys={}};
+ const blur=()=>{arcadeKeys={};if(running&&!over&&!paused)setPaused(true)};
+ const visibility=()=>{if(document.hidden)blur()};
+ const cleanup=()=>{running=false;cancelAnimationFrame(arcadeLoop);window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("blur",blur);document.removeEventListener("visibilitychange",visibility);canvas.removeEventListener("keydown",keydown);arcadeKeys={}};
  arcadeCleanup=cleanup;
- canvas.addEventListener("keydown",keydown);window.addEventListener("keydown",keydown);window.addEventListener("keyup",keyup);window.addEventListener("blur",blur);
+ canvas.addEventListener("keydown",keydown);window.addEventListener("keydown",keydown);window.addEventListener("keyup",keyup);window.addEventListener("blur",blur);document.addEventListener("visibilitychange",visibility);
  const finish=(message)=>{
-  if(over)return;over=true;running=false;cancelAnimationFrame(arcadeLoop);
+  if(over)return;over=true;running=false;pauseBtn.disabled=true;arcadeKeys={};cancelAnimationFrame(arcadeLoop);
   const result=recordArcadeRun(type,state.score,state.lives,challenge);
   profileLine.textContent=showArcadeProfile()+" · +"+result.earned+" XP";
   status.textContent=(message||"Run complete! Score: "+state.score)+" · "+(result.newBest?"NEW HIGH SCORE! ":"")+"+"+result.earned+" XP"+(result.completed?" · DAILY CHALLENGE COMPLETE!":"");
